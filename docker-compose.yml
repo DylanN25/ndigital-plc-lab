@@ -1,0 +1,35 @@
+version: "3.9"
+
+networks:
+  plc_network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
+
+services:
+  openplc:
+    image: thiagoralves/openplc:v3
+    container_name: ndigital_openplc
+    restart: unless-stopped
+
+    ports:
+      - "8080:8080"   # Web UI — OpenPLC Runtime
+      - "502:502"     # Modbus TCP
+
+    volumes:
+      - ./logic:/workdir/scripts   # Hot-reload: edita XML en tu IDE → se refleja en OpenPLC
+
+    networks:
+      plc_network:
+        ipv4_address: 172.20.0.10
+
+    environment:
+      - TZ=America/Bogota           # Ajusta a tu zona horaria
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
